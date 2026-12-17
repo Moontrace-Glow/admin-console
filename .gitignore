@@ -1,0 +1,12 @@
+# 构建产物与缓存
+build/
+__pycache__/
+*.pyc
+*.spec
+admin_console.log
+
+# 临时/测试文件
+_e2e_test.py
+_t_sf.py
+folder_dialog.ps1
+_verify.html

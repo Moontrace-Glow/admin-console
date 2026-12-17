@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理员控制台</title>
+<style>
+/* ============ 设计变量（深/浅双主题） ============ */
+:root {
+  --bg-0: #0E1116;            /* 页面最底层 */
+  --bg-1: #151A21;            /* 卡片/面板 */
+  --bg-2: #1C232C;            /* 输入框/终端 */
+  --accent: #38BDF8;          /* 主强调：青蓝 */
+  --ok: #4ADE80;              /* 成功绿 */
+  --warn: #FACC15;            /* 警示黄 */
+  --danger: #F87171;          /* 危险红 */
+  --text: #E6EDF3;            /* 主文字 */
+  --text-dim: #8B949E;        /* 次文字 */
+  --border: rgba(255,255,255,.08);
+  --shadow: 0 4px 16px rgba(0,0,0,.35);
+  --mono: Consolas, "Cascadia Mono", "Courier New", monospace;
+  --sans: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+}
+html[data-theme="light"] {
+  --bg-0: #F3F5F7;
+  --bg-1: #FFFFFF;
+  --bg-2: #EBEEF2;
+  --accent: #0284C7;
+  --text: #1F2937;
+  --text-dim: #6B7280;
+  --border: rgba(0,0,0,.10);
+  --shadow: 0 4px 16px rgba(0,0,0,.10);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--bg-0); color: var(--text);
+  font-family: var(--sans);
+  display: flex; flex-direction: column;
+  min-width: 1024px;
+}
+
+/* ============ 顶栏 ============ */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 20px; border-bottom: 1px solid var(--border);
+  background: var(--bg-1);
+}
+.brand { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+.badge {
+  font-size: 10px; color: var(--accent); border: 1px solid var(--accent);
+  border-radius: 10px; padding: 1px 8px; letter-spacing: .5px;
+}
+
+/* ============ 路径操作条 ============ */
+.path-bar {
+  display: flex; gap: 14px; align-items: stretch;
+  padding: 14px 20px; border-bottom: 1px solid var(--border);
+  background: var(--bg-1);
+}
+.path-input-wrap {
+  flex: 1; position: relative; display: flex; align-items: center;
+  background: var(--bg-2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 0 6px 0 12px;
+  transition: border-color .2s, box-shadow .2s;
+}
+.path-input-wrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(56,189,248,.18), 0 0 14px rgba(56,189,248,.25);
+}
+.path-input {
+  flex: 1; background: transparent; border: 0; outline: 0;
+  color: var(--text); font-family: var(--mono); font-size: 13px;
+  padding: 10px 8px; min-width: 0;
+}
+.path-input::placeholder { color: var(--text-dim); }
+.icon-btn {
+  background: transparent; border: 0; color: var(--text-dim);
+  width: 30px; height: 30px; border-radius: 6px; cursor: pointer;
+  font-size: 14px; display: grid; place-items: center;
+  transition: background .15s, color .15s;
+}
+.icon-btn:hover { background: rgba(56,189,248,.12); color: var(--accent); }
+
+.action-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* ============ 按钮体系：主/次/危险/幽灵 ============ */
+.btn {
+  border: 0; border-radius: 8px; padding: 0 16px; height: 40px;
+  font-size: 13px; font-family: var(--sans); cursor: pointer;
+  transition: filter .15s, transform .06s, box-shadow .15s, background .15s;
+  white-space: nowrap;
+}
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn:active { transform: translateY(1px) scale(.98); }
+.btn.primary {
+  background: var(--accent); color: #06121C; font-weight: 600;
+  box-shadow: 0 2px 8px rgba(56,189,248,.25);
+}
+.btn.primary:hover { filter: brightness(1.12); box-shadow: 0 2px 14px rgba(56,189,248,.45); }
+.btn.secondary {
+  background: transparent; color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn.secondary:hover { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 10px rgba(56,189,248,.15); }
+.btn.danger { background: var(--danger); color: #2B0B0B; font-weight: 600; }
+.btn.danger:hover { filter: brightness(1.12); box-shadow: 0 2px 14px rgba(248,113,113,.4); }
+.btn.ghost { background: transparent; color: var(--text-dim); }
+.btn.ghost:hover { color: var(--text); background: rgba(255,255,255,.05); }
+
+/* ============ 终端窗口 ============ */
+.terminal {
+  flex: 1; display: flex; flex-direction: column; min-height: 0;
+  padding: 14px 20px 18px; background: var(--bg-0);
+}
+.term-shell {
+  flex: 1; display: flex; flex-direction: column; min-height: 0;
+  background: var(--bg-2); border: 1px solid var(--border);
+  border-radius: 12px; box-shadow: var(--shadow); overflow: hidden;
+}
+.term-chrome {
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 14px; border-bottom: 1px solid var(--border);
+  background: var(--bg-1);
+}
+.term-dots { display: flex; gap: 7px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; }
+.dot.red { background: #FF5F57; } .dot.yellow { background: #FEBC2E; } .dot.green { background: #28C840; }
+.term-title { font-family: var(--mono); font-size: 12px; color: var(--text-dim); letter-spacing: 1px; }
+.term-tools { margin-left: auto; display: flex; gap: 8px; }
+.term-tools .btn { height: 26px; padding: 0 10px; font-size: 12px; border-radius: 6px; }
+
+.term-out {
+  flex: 1; overflow-y: auto; padding: 14px 16px;
+  font-family: var(--mono); font-size: 12.5px; line-height: 1.65;
+  white-space: pre-wrap; word-break: break-all; outline: none;
+}
+.term-out .ln-prompt { color: var(--accent); }
+.term-out .ln-ok   { color: var(--ok); }
+.term-out .ln-err  { color: var(--danger); }
+.term-out .ln-warn { color: var(--warn); }
+.term-out .ln-dim  { color: var(--text-dim); }
+.cursor {
+  display: inline-block; width: 8px; color: var(--accent);
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+.term-input-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-top: 1px solid var(--border);
+  background: var(--bg-1);
+}
+.term-prompt { color: var(--accent); font-family: var(--mono); font-size: 14px; font-weight: 700; }
+#cmdInput {
+  flex: 1; background: transparent; border: 0; outline: 0;
+  color: var(--text); font-family: var(--mono); font-size: 13px;
+}
+#cmdInput::placeholder { color: var(--text-dim); }
+#sendBtn { height: 32px; padding: 0 16px; border-radius: 6px; }
+
+/* ============ Toast（右上角） ============ */
+#toastWrap {
+  position: fixed; left: 16px; bottom: 16px; z-index: 100;  /* 左下角：不遮挡右上按钮组 */
+  display: flex; flex-direction: column-reverse; gap: 8px; max-width: 320px;
+}
+.toast {
+  padding: 10px 14px; border-radius: 10px; font-size: 13px;
+  background: var(--bg-1); border: 1px solid var(--border);
+  box-shadow: var(--shadow); border-left: 3px solid var(--text-dim);
+  animation: slideIn .25s ease;
+}
+.toast.success { border-left-color: var(--ok); }
+.toast.error   { border-left-color: var(--danger); }
+.toast.loading { border-left-color: var(--accent); }
+.toast.out { opacity: 0; transform: translateX(-12px); transition: all .3s; }
+@keyframes slideIn { from { opacity: 0; transform: translateX(-16px); } }
+
+/* ============ 弹窗（危险确认 / 移动） ============ */
+.overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,.55); backdrop-filter: blur(2px);
+  display: none; align-items: center; justify-content: center;
+}
+.overlay.show { display: flex; }
+.modal {
+  width: 420px; max-width: calc(100vw - 40px);
+  background: var(--bg-1); border: 1px solid var(--border);
+  border-radius: 12px; box-shadow: var(--shadow); padding: 20px;
+}
+.modal h3 { font-size: 15px; margin-bottom: 6px; }
+.modal h3.danger-title { color: var(--danger); }
+.modal .target {
+  font-family: var(--mono); font-size: 12px; color: var(--text-dim);
+  background: var(--bg-2); border-radius: 8px; padding: 10px 12px;
+  margin: 12px 0; word-break: break-all;
+}
+.modal .field-label { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; }
+.modal input[type="text"] {
+  width: 100%; background: var(--bg-2); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text); font-family: var(--mono);
+  font-size: 13px; padding: 9px 12px; outline: none;
+}
+.modal input[type="text"]:focus { border-color: var(--accent); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+/* ============ 窄屏：按钮组换行不溢出 ============ */
+@media (max-width: 1100px) {
+  body { min-width: 0; }
+  .path-bar { flex-direction: column; align-items: stretch; }
+  .path-input-wrap { width: 100%; }
+  .action-group { justify-content: flex-start; }
+}
+</style>
+</head>
+<body>
+
+<!-- 顶栏：标题 + 主题切换 -->
+<header class="topbar">
+  <div class="brand">⚙ 管理员控制台 <span class="badge">ADMIN</span></div>
+  <button class="icon-btn" id="themeToggle" title="切换深/浅主题">🌙</button>
+</header>
+
+<!-- 顶部操作条：左路径输入 / 右按钮组 -->
+<section class="path-bar">
+  <div class="path-input-wrap">
+    <input id="pathInput" class="path-input" type="text"
+           placeholder="粘贴文件或目录路径">
+    <button class="icon-btn" id="pasteClearBtn" title="粘贴">📋</button>
+  </div>
+  <div class="action-group">
+    <button class="btn primary"   data-act="open">打开</button>
+    <button class="btn secondary" data-act="move">移动</button>
+    <button class="btn danger"    data-act="delete">删除</button>
+  </div>
+</section>
+
+<!-- CMD 终端区 -->
+<section class="terminal">
+  <div class="term-shell">
+    <div class="term-chrome">
+      <div class="term-dots"><span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span></div>
+      <div class="term-title">CMD</div>
+      <div class="term-tools">
+        <button class="btn ghost" id="clearBtn">清屏</button>
+        <button class="btn ghost" id="copyAllBtn">复制全部</button>
+      </div>
+    </div>
+    <div class="term-out" id="termOut" tabindex="0"></div>
+    <div class="term-input-row">
+      <span class="term-prompt">&gt;</span>
+      <input id="cmdInput" type="text" placeholder="输入 CMD 指令，回车执行…">
+      <button class="btn primary" id="sendBtn">发送</button>
+    </div>
+  </div>
+</section>
+
+<!-- Toast 容器 / 危险确认弹窗 -->
+<div id="toastWrap"></div>
+<div class="overlay" id="confirmOverlay">
+  <div class="modal">
+    <h3 class="danger-title" id="confirmTitle">危险操作确认</h3>
+    <div class="target" id="confirmTarget"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="confirmCancel">取消 (Esc)</button>
+      <button class="btn danger" id="confirmOk">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= 基础引用 ================= */
+const $ = id => document.getElementById(id);
+const pathInput = $('pathInput'), cmdInput = $('cmdInput'), termOut = $('termOut');
+let cursorEl = null;                 // 终端闪烁光标
+let pendingAction = null;            // 待确认的危险操作 {act, path, done}
+
+/* ================= 终端输出 ================= */
+function appendLine(text, cls) {
+  const span = document.createElement('span');
+  if (cls) span.className = cls;
+  span.textContent = text;
+  termOut.appendChild(span);
+  termOut.scrollTop = termOut.scrollHeight;
+}
+// 逐行流式渲染（模拟终端逐行打印）
+function streamLines(text, cls) {
+  const lines = text.replace(/\r/g, '').split('\n');
+  let i = 0;
+  (function next() {
+    if (i < lines.length) {
+      appendLine(lines[i++] + '\n', cls);
+      setTimeout(next, 25);
+    } else ensureCursor();
+  })();
+}
+function ensureCursor() {
+  if (!cursorEl) {
+    cursorEl = document.createElement('span');
+    cursorEl.className = 'cursor';
+    cursorEl.textContent = '▋';
+    termOut.appendChild(cursorEl);
+  }
+  termOut.scrollTop = termOut.scrollHeight;
+}
+function clearScreen() {
+  termOut.innerHTML = '';
+  cursorEl = null;
+  appendLine('(屏幕已清空)\n', 'ln-dim');
+  ensureCursor();
+}
+
+/* ================= Toast ================= */
+function toast(msg, type = 'success', ms = 2600) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  $('toastWrap').appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, ms);
+}
+
+/* ================= 后端接口（契约与 Python 版一致） ================= */
+async function api(action, data) {
+  try {
+    const res = await fetch('/api/' + action, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data || {})
+    });
+    return await res.json();
+  } catch (e) { return { ok: false, message: String(e) }; }
+}
+
+/* ================= 路径操作 ================= */
+function getPath() { return pathInput.value.trim().replace(/^"|"$/g, ''); }
+
+async function doOpen() {
+  const p = getPath();
+  if (!p) return toast('请先输入路径', 'error');
+  const r = await api('open', { path: p });
+  r.ok ? toast('已打开：' + p, 'success')
+       : toast('打开失败：' + (r.message || ''), 'error');
+}
+
+async function doDelete() {
+  const p = getPath();
+  if (!p) return toast('请先输入路径', 'error');
+  openConfirm('删除', `将永久删除：\n${p}`, async () => {
+    const r = await api('delete', { path: p });
+    r.ok ? toast('已删除：' + p, 'success')
+         : toast('删除失败：' + (r.message || ''), 'error');
+  });
+}
+
+/* 持久错误日志：写入终端输出区（不易错过）+ Toast 双通道 */
+function logErr(text) { appendLine(text, 'ln-err'); }
+
+async function doMove() {
+  const p = getPath();
+  if (!p) { toast('请先输入路径', 'error'); return; }
+  appendLine('[移动] 正在弹出文件夹选择对话框…\n', 'ln-dim');
+  toast('请在弹出的对话框中选择目标文件夹…', 'loading', 8000);
+  const sel = await api('selectfolder');   // 后端弹 Windows 原生文件夹对话框
+  if (!sel.ok) {
+    const msg = '选择文件夹失败：' + (sel.message || '');
+    toast(msg, 'error'); logErr('[移动] ' + msg + '\n');
+    return;
+  }
+  if (!sel.dest) { toast('未选择文件夹，已取消', 'error'); return; }
+  appendLine('[移动] 已选择目标：' + sel.dest + '\n', 'ln-dim');
+  const r = await api('move', { path: p, dest: sel.dest });
+  if (r.ok) { toast('已移动到：' + sel.dest, 'success'); }
+  else {
+    const msg = '移动失败：' + (r.message || '');
+    toast(msg, 'error'); logErr('[移动] ' + msg + '\n');
+  }
+}
+
+document.querySelector('.action-group').addEventListener('click', e => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  ({ open: doOpen, move: doMove, delete: doDelete })[btn.dataset.act]();
+});
+pathInput.addEventListener('keydown', e => { if (e.key === 'Enter') doOpen(); });
+
+/* ================= 危险确认弹窗（3 秒倒计时） ================= */
+function openConfirm(title, target, onOk) {
+  pendingAction = { onOk };
+  $('confirmTitle').textContent = title + '操作确认';
+  $('confirmTarget').textContent = target;
+  const ok = $('confirmOk');
+  ok.disabled = true;
+  let left = 3;
+  ok.textContent = `确认（${left}s）`;
+  const timer = setInterval(() => {
+    left--;
+    if (left > 0) ok.textContent = `确认（${left}s）`;
+    else { clearInterval(timer); ok.disabled = false; ok.textContent = '确认'; }
+  }, 1000);
+  $('confirmOverlay').classList.add('show');
+}
+function closeConfirm() { $('confirmOverlay').classList.remove('show'); pendingAction = null; }
+$('confirmCancel').addEventListener('click', closeConfirm);
+$('confirmOk').addEventListener('click', () => {
+  if (!pendingAction || $('confirmOk').disabled) return;
+  const fn = pendingAction.onOk;
+  closeConfirm();
+  fn();
+});
+
+/* ================= CMD 执行 ================= */
+async function runCmd() {
+  const cmd = cmdInput.value.trim();
+  if (!cmd) return;
+  cmdInput.value = '';
+  appendLine(`> ${cmd}\n`, 'ln-prompt');
+  toast('执行中…', 'loading', 1200);
+  const r = await api('cmd', { cmd });
+  if (r.ok) {
+    streamLines(r.output || '(无输出)');
+    if (r.code) appendLine(`[退出码 ${r.code}]\n`, 'ln-err');
+  } else {
+    streamLines('[执行异常] ' + (r.message || ''), 'ln-err');
+  }
+}
+$('sendBtn').addEventListener('click', runCmd);
+cmdInput.addEventListener('keydown', e => { if (e.key === 'Enter') runCmd(); });
+
+/* 清屏 / 复制全部 */
+$('clearBtn').addEventListener('click', clearScreen);
+$('copyAllBtn').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(termOut.innerText);
+    toast('输出已复制', 'success');
+  } catch { toast('复制失败（浏览器限制）', 'error'); }
+});
+
+/* ================= 全局快捷键 ================= */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeConfirm();
+  if (e.ctrlKey && (e.key === 'l' || e.key === 'L')) { e.preventDefault(); clearScreen(); }
+});
+
+/* ================= 主题切换 ================= */
+$('themeToggle').addEventListener('click', () => {
+  const html = document.documentElement;
+  const dark = html.dataset.theme === 'dark';
+  html.dataset.theme = dark ? 'light' : 'dark';
+  $('themeToggle').textContent = dark ? '☀️' : '🌙';
+});
+
+/* ================= 粘贴/清除小按钮 ================= */
+$('pasteClearBtn').addEventListener('click', async () => {
+  if (pathInput.value.trim()) { pathInput.value = ''; pathInput.focus(); return; }
+  try {
+    pathInput.value = await navigator.clipboard.readText();
+    pathInput.focus();
+  } catch { toast('浏览器拒绝读取剪贴板，请手动粘贴', 'error'); }
+});
+
+/* ================= 心跳：页面存活上报；关闭页面即退出后端 ================= */
+setInterval(() => { fetch('/api/heartbeat', { method: 'POST' }).catch(() => {}); }, 4000);
+window.addEventListener('pagehide', () => {
+  navigator.sendBeacon('/api/shutdown');   // 页面关闭/跳转时尽力通知后端
+});
+
+/* ================= 启动提示 ================= */
+appendLine('(程序已以管理员权限运行)\n', 'ln-dim');
+appendLine('快捷键：Ctrl+L 清屏 · Esc 关闭弹窗\n', 'ln-dim');
+ensureCursor();
+</script>
+</body>
+</html>
