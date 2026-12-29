@@ -263,32 +263,18 @@ body {
   border-radius: 10px; padding: 2px 10px; letter-spacing: .5px;
 }
 
-/* ============ 主题切换菜单 ============ */
-.theme-menu { position: relative; z-index: 300; }
+/* ============ 主题切换按钮组 ============ */
+.theme-group { display: flex; gap: 8px; }
 .theme-btn {
-  height: 40px; padding: 0 18px; font-size: 13px; border-radius: 12px;
+  height: 40px; padding: 0 16px; font-size: 13px; border-radius: 12px;
   background: var(--bg-2); color: var(--text); border: 1px solid var(--border);
-  cursor: pointer; transition: border-color .15s, color .15s;
+  cursor: pointer; transition: border-color .15s, color .15s, box-shadow .15s;
 }
 .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
-.theme-dropdown {
-  position: absolute; right: 0; top: calc(100% + 8px); z-index: 300;
-  min-width: 168px; padding: 8px;
-  background: var(--bg-1); border: 1px solid var(--border);
-  border-radius: 14px; box-shadow: var(--shadow);
-  backdrop-filter: var(--glass);
-  display: none;
+.theme-btn.active {
+  border-color: var(--accent); color: var(--accent); font-weight: 600;
+  box-shadow: 0 0 0 2px rgba(79,125,249,.25);
 }
-.theme-dropdown.show { display: block; animation: dropIn .18s ease; }
-@keyframes dropIn { from { opacity: 0; transform: translateY(-6px); } }
-.theme-dropdown button {
-  display: block; width: 100%; text-align: left;
-  padding: 11px 14px; border: 0; border-radius: 9px;
-  background: transparent; color: var(--text); font-size: 13.5px;
-  cursor: pointer; transition: background .12s, color .12s;
-}
-.theme-dropdown button:hover { background: var(--bg-2); color: var(--accent); }
-.theme-dropdown button.active { color: var(--accent); font-weight: 600; }
 
 /* ============ 路径操作条 ============ */
 .path-bar {
@@ -460,14 +446,11 @@ body {
 <!-- 顶栏：标题 + 主题切换 -->
 <header class="topbar">
   <div class="brand">⚙ 管理员控制台 <span class="badge">ADMIN</span></div>
-  <div class="theme-menu">
-    <button class="theme-btn" id="themeBtn">🎨 主题 ▾</button>
-    <div class="theme-dropdown" id="themeDropdown">
-      <button data-theme="glass">柔光玻璃</button>
-      <button data-theme="cyber">暗黑霓虹</button>
-      <button data-theme="mesh">渐变流体</button>
-      <button data-theme="terminal">深色终端</button>
-    </div>
+  <div class="theme-group">
+    <button class="theme-btn" data-theme="glass">🌐 柔光玻璃</button>
+    <button class="theme-btn" data-theme="cyber">🌃 暗黑霓虹</button>
+    <button class="theme-btn" data-theme="mesh">🌈 渐变流体</button>
+    <button class="theme-btn" data-theme="terminal">💻 深色终端</button>
   </div>
 </header>
 
@@ -695,24 +678,14 @@ const THEME_KEY = 'admin-console-theme';
 function applyTheme(name) {
   document.documentElement.dataset.theme = name;
   try { localStorage.setItem(THEME_KEY, name); } catch (e) {}
-  document.querySelectorAll('#themeDropdown button').forEach(b =>
+  document.querySelectorAll('.theme-btn').forEach(b =>
     b.classList.toggle('active', b.dataset.theme === name));
 }
+document.querySelectorAll('.theme-btn').forEach(b =>
+  b.addEventListener('click', () => applyTheme(b.dataset.theme)));
 applyTheme((function () {
   try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; }
 })() || 'glass');
-$('themeBtn').addEventListener('click', e => {
-  e.stopPropagation();
-  $('themeDropdown').classList.toggle('show');
-});
-document.addEventListener('click', e => {
-  if (!e.target.closest('.theme-menu')) $('themeDropdown').classList.remove('show');
-});
-document.querySelectorAll('#themeDropdown button').forEach(b =>
-  b.addEventListener('click', () => {
-    applyTheme(b.dataset.theme);
-    $('themeDropdown').classList.remove('show');
-  }));
 
 /* ================= 粘贴/清除小按钮 ================= */
 $('pasteClearBtn').addEventListener('click', async () => {
