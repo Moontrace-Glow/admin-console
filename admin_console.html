@@ -100,6 +100,7 @@ body {
 
 /* ============ 顶栏 ============ */
 .topbar {
+  position: relative; z-index: 10;   /* 顶栏整体抬到路径条之上，dropdown 才能逃逸出顶栏层叠上下文 */
   display: flex; align-items: center; justify-content: space-between;
   padding: 14px var(--pad); border-bottom: 1px solid var(--border);
   background: var(--bg-1); backdrop-filter: var(--glass);
