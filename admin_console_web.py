@@ -263,7 +263,7 @@ body {
 }
 
 /* ============ 主题切换菜单 ============ */
-.theme-menu { position: relative; }
+.theme-menu { position: relative; z-index: 300; }
 .theme-btn {
   height: 40px; padding: 0 18px; font-size: 13px; border-radius: 12px;
   background: var(--bg-2); color: var(--text); border: 1px solid var(--border);
